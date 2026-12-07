@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GEMINITRADINGBOT · Cuantitativo 1H (PM100/PM200/RSI)</title>
+  <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    :root {
+      --bg-dark: #090b12;
+      --card-bg: #131724;
+      --border-color: #262b3d;
+      --text-main: #f0f4fa;
+      --text-muted: #8b96ab;
+      --accent-gemini: #8b5cf6;
+      --accent-cyan: #06b6d4;
+
+      --put-g1: #ff1744;
+      --put-g2: #ff6d00;
+      --put-g3: #f43f5e;
+      --put-g4: #fbbf24;
+      --call-g4: #00e676;
+      --call-g5: #00e5ff;
+
+      --mm20-color: #f0b90b;
+      --mm40-color: #fb7185;
+      --mm100-color: #22c55e;
+      --mm200-color: #a855f7;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(90deg, #111424 0%, #0e131f 100%);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 17px;
+      margin: 0;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(90deg, #a78bfa, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    .tab {
+      padding: 5px 11px;
+      border-radius: 6px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+    .tab:hover { color: var(--text-main); border-color: #4c5675; }
+    .tab.active {
+      background: linear-gradient(135deg, var(--accent-gemini), var(--accent-cyan));
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(139, 92, 246, 0.35);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .legend {
+      display: flex;
+      gap: 11px;
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+    .legend span { display: flex; align-items: center; gap: 4px; }
+    .line-tag { width: 11px; height: 3px; border-radius: 2px; display: inline-block; }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .status-pulse {
+      width: 8px;
+      height: 8px;
+      background: var(--accent-cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--accent-cyan);
+    }
+
+    button.refresh-btn {
+      background: #1a2033;
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    button.refresh-btn:hover {
+      background: #252d47;
+      border-color: var(--accent-gemini);
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 0;
+      height: calc(100vh - 58px);
+      overflow: hidden;
+    }
+
+    #chart-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-dark);
+    }
+    #chart { width: 100%; height: 100%; }
+
+    aside {
+      background: #0f1320;
+      border-left: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .aside-header {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .aside-header h2 {
+      font-size: 13px;
+      margin: 0;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .signal-count {
+      background: rgba(139, 92, 246, 0.2);
+      color: #c4b5fd;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .signals-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .sig-card {
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      margin-bottom: 10px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .sig-card:hover { transform: translateY(-1px); }
+    .sig-card.strat-g1:hover { border-color: var(--put-g1); }
+    .sig-card.strat-g2:hover { border-color: var(--put-g2); }
+    .sig-card.strat-g3:hover { border-color: var(--put-g3); }
+    .sig-card.strat-g4:hover { border-color: var(--put-g4); }
+    .sig-card.strat-g5:hover { border-color: var(--call-g5); }
+
+    .sig-card.selected {
+      border-color: var(--accent-cyan) !important;
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.25);
+    }
+
+    .sig-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 6px;
+    }
+    .sig-ticker {
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .badge-g1 { background: rgba(255,23,68,0.16); color: var(--put-g1); border: 1px solid rgba(255,23,68,0.45); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+    .badge-g2 { background: rgba(255,109,0,0.16); color: var(--put-g2); border: 1px solid rgba(255,109,0,0.45); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+    .badge-g3 { background: rgba(244,63,94,0.16); color: var(--put-g3); border: 1px solid rgba(244,63,94,0.45); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+    .badge-g4 { background: rgba(0,230,118,0.16); color: var(--call-g4); border: 1px solid rgba(0,230,118,0.45); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+    .badge-g5 { background: rgba(0,229,255,0.16); color: var(--call-g5); border: 1px solid rgba(0,229,255,0.45); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+    .badge-g3-gap { background: rgba(251,191,36,0.16); color: var(--put-g4); border: 1px solid rgba(251,191,36,0.45); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+
+    .sig-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+    .sig-row .label { color: var(--text-muted); }
+    .sig-row .val { font-weight: 600; }
+    .sig-row .val-highlight { color: #fff; font-weight: 700; }
+
+    .contract-box {
+      margin-top: 8px;
+      padding: 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px dashed #313954;
+      font-size: 11px;
+    }
+    .contract-title {
+      font-weight: 700;
+      color: var(--accent-cyan);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <h1>GEMINITRADINGBOT</h1>
+      <div class="tabs" id="tabs"></div>
+    </div>
+    <div class="header-right">
+      <div class="legend">
+        <span><i class="line-tag" style="background: var(--mm20-color);"></i> PM20</span>
+        <span><i class="line-tag" style="background: var(--mm40-color);"></i> PM40</span>
+        <span><i class="line-tag" style="background: var(--mm100-color);"></i> PM100</span>
+        <span><i class="line-tag" style="background: var(--mm200-color);"></i> PM200</span>
+        <span style="color: var(--put-g1);">▼ G1·PM100</span>
+        <span style="color: var(--put-g2);">▼ G2·RSI</span>
+        <span style="color: var(--put-g4);">▼ G3·Gap</span>
+        <span style="color: var(--call-g4);">▲ G4·Canal</span>
+        <span style="color: var(--call-g5);">▲ G5·MM40</span>
+      </div>
+      <div class="status-badge">
+        <div class="status-pulse"></div>
+        <span id="update-status">En vivo</span>
+      </div>
+      <button class="refresh-btn" onclick="testMobileAlert()" title="Enviar señal de prueba a tu móvil">
+        Test Móvil
+      </button>
+      <button class="refresh-btn" id="refresh-btn" onclick="forceRefreshData()">
+        Refrescar
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div id="chart-container">
+      <div id="chart"></div>
+    </div>
+    <aside>
+      <div class="aside-header">
+        <h2 id="aside-title">Señales detectadas</h2>
+        <span class="signal-count" id="signal-count">0</span>
+      </div>
+      <div class="signals-list" id="signals-box"></div>
+    </aside>
+  </main>
+
+  <script>
+    let TICKERS = ["DKNG", "NFLX", "HL", "AA", "NKE", "CMG", "CLF"];
+    let currentTicker = "DKNG";
+    let chart = null;
+    let candleSeries = null;
+    let mm20Series = null;
+    let mm40Series = null;
+    let mm100Series = null;
+    let mm200Series = null;
+    let currentBars = [];
+    let currentSignals = [];
+    let allSignals = [];
+
+    async function initApp() {
+      try {
+        const r = await fetch("/api/tickers");
+        const data = await r.json();
+        if (data.tickers && data.tickers.length > 0) {
+          TICKERS = data.tickers;
+          currentTicker = TICKERS[0];
+        }
+      } catch (e) {
+        console.warn("Usando tickers predeterminados:", e);
+      }
+      buildTabs();
+      initChart();
+      await loadTickerData(currentTicker, true);
+      await loadAllSignals();
+
+      setInterval(async () => {
+        await loadAllSignals(false);
+        await loadTickerData(currentTicker, false);
+      }, 15000);
+    }
+
+    function buildTabs() {
+      const box = document.getElementById("tabs");
+      box.innerHTML = "";
+      TICKERS.forEach(t => {
+        const btn = document.createElement("div");
+        btn.className = "tab" + (t === currentTicker ? " active" : "");
+        btn.textContent = t;
+        btn.onclick = () => {
+          if (currentTicker === t) return;
+          currentTicker = t;
+          buildTabs();
+          loadTickerData(currentTicker, true);
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    function initChart() {
+      const container = document.getElementById("chart");
+      chart = LightweightCharts.createChart(container, {
+        layout: {
+          background: { color: "#090b12" },
+          textColor: "#9aa4b2",
+          fontSize: 12,
+        },
+        grid: {
+          vertLines: { color: "#151926" },
+          horzLines: { color: "#151926" },
+        },
+        localization: {
+          locale: 'es-ES',
+          timeFormatter: (time) => {
+            const d = new Date(time * 1000);
+            const dateStr = d.toLocaleDateString('es-ES', { timeZone: 'America/New_York', day: '2-digit', month: 'short' });
+            const timeStr = d.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false });
+            return `${dateStr} · ${timeStr} NY`;
+          }
+        },
+        timeScale: {
+          timeVisible: true,
+          secondsVisible: false,
+          borderColor: "#262b3d",
+          tickMarkFormatter: (time, tickMarkType) => {
+            const d = new Date(time * 1000);
+            const dayStr = d.toLocaleDateString('es-ES', { timeZone: 'America/New_York', day: 'numeric', month: 'short' });
+            const hourStr = d.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false });
+            return tickMarkType <= 2 ? dayStr : `${dayStr} ${hourStr}`;
+          }
+        },
+        rightPriceScale: {
+          borderColor: "#262b3d",
+          scaleMargins: { top: 0.1, bottom: 0.12 },
+        },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+        width: container.clientWidth,
+        height: container.clientHeight,
+      });
+
+      candleSeries = chart.addCandlestickSeries({
+        upColor: "#00e676",
+        downColor: "#ff1744",
+        borderUpColor: "#00e676",
+        borderDownColor: "#ff1744",
+        wickUpColor: "#00e676",
+        wickDownColor: "#ff1744",
+      });
+
+      mm20Series = chart.addLineSeries({ color: "#f0b90b", lineWidth: 1, priceLineVisible: false, lastValueVisible: false, title: "PM20" });
+      mm40Series = chart.addLineSeries({ color: "#fb7185", lineWidth: 1, priceLineVisible: false, lastValueVisible: false, title: "PM40" });
+      mm100Series = chart.addLineSeries({ color: "#22c55e", lineWidth: 2, priceLineVisible: false, lastValueVisible: false, title: "PM100" });
+      mm200Series = chart.addLineSeries({ color: "#a855f7", lineWidth: 2, priceLineVisible: false, lastValueVisible: false, title: "PM200" });
+
+      window.addEventListener("resize", () => {
+        chart.applyOptions({ width: container.clientWidth, height: container.clientHeight });
+      });
+    }
+
+    function buildMarkers(signals, bars) {
+      if (!bars || bars.length === 0) return [];
+      const barTimes = new Set(bars.map(b => b.time));
+      const markers = [];
+
+      signals.forEach(s => {
+        const ts = s.timestamp;
+        if (!barTimes.has(ts)) return;
+
+        let markerColor = "#ff1744";
+        let markerText = "▼ G1·PM100";
+        let markerPosition = "aboveBar";
+        let markerShape = "arrowDown";
+
+        if (s.rule.startsWith("G2")) {
+          markerColor = "#ff6d00";
+          markerText = "▼ G2·RSI";
+        } else if (s.rule.startsWith("G3")) {
+          markerColor = "#fbbf24";
+          markerText = "▼ G3·GAP";
+        } else if (s.rule.startsWith("G4")) {
+          markerColor = "#00e676";
+          markerText = "▲ G4·CANAL";
+          markerPosition = "belowBar";
+          markerShape = "arrowUp";
+        } else if (s.rule.startsWith("G5")) {
+          markerColor = "#00e5ff";
+          markerText = "▲ G5·MM40";
+          markerPosition = "belowBar";
+          markerShape = "arrowUp";
+        }
+
+        markers.push({
+          time: ts,
+          position: markerPosition,
+          color: markerColor,
+          shape: markerShape,
+          size: 2,
+          text: markerText,
+        });
+      });
+
+      markers.sort((a, b) => a.time - b.time);
+      return markers;
+    }
+
+    async function loadTickerData(ticker, shouldFit = false) {
+      try {
+        const r = await fetch(`/api/bars/${ticker}`);
+        const data = await r.json();
+
+        currentBars = data.bars || [];
+        candleSeries.setData(currentBars);
+        mm20Series.setData(data.mm20 || []);
+        mm40Series.setData(data.mm40 || []);
+        mm100Series.setData(data.mm100 || []);
+        mm200Series.setData(data.mm200 || []);
+
+        currentSignals = (allSignals.length > 0)
+          ? allSignals.filter(s => s.ticker === ticker)
+          : (data.signals || []);
+
+        candleSeries.setMarkers(buildMarkers(currentSignals, currentBars));
+
+        if (shouldFit && currentBars.length > 0) {
+          chart.timeScale().fitContent();
+        }
+        renderSignalsList();
+      } catch (e) {
+        console.error("Error al cargar barras de", ticker, e);
+      }
+    }
+
+    async function loadAllSignals(render = true) {
+      try {
+        const r = await fetch("/api/signals");
+        const data = await r.json();
+        allSignals = data.signals || [];
+        currentSignals = allSignals.filter(s => s.ticker === currentTicker);
+
+        if (currentBars.length > 0) {
+          candleSeries.setMarkers(buildMarkers(currentSignals, currentBars));
+        }
+        if (render) renderSignalsList();
+
+        if (data.last_update) {
+          const dt = new Date(data.last_update);
+          document.getElementById("update-status").textContent =
+            "Act. " + dt.toLocaleTimeString('es-ES', { timeZone: 'America/New_York' }) + " NY";
+        }
+      } catch (e) {
+        console.error("Error al cargar señales:", e);
+      }
+    }
+
+    function renderSignalsList() {
+      const box = document.getElementById("signals-box");
+      const title = document.getElementById("aside-title");
+      const countBadge = document.getElementById("signal-count");
+
+      title.textContent = `Señales · ${currentTicker}`;
+      countBadge.textContent = currentSignals.length;
+
+      if (currentSignals.length === 0) {
+        box.innerHTML = `
+          <div class="empty-state">
+            <div>Sin señales para ${currentTicker} en la ventana actual.</div>
+            <div style="font-size: 11px; margin-top: 6px;">Escaneando PM100, PM200, Abanico y RSI(14).</div>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = "";
+      currentSignals.forEach((s) => {
+        const card = document.createElement("div");
+        let stratClass = "strat-g1";
+        let badgeClass = "badge-g1";
+        let highlightColor = "var(--put-g1)";
+        let icon = "▼";
+
+        if (s.rule.startsWith("G2")) { stratClass = "strat-g2"; badgeClass = "badge-g2"; highlightColor = "var(--put-g2)"; }
+        else if (s.rule.startsWith("G3")) { stratClass = "strat-g4"; badgeClass = "badge-g3-gap"; highlightColor = "var(--put-g4)"; }
+        else if (s.rule.startsWith("G4")) { stratClass = "strat-g5"; badgeClass = "badge-g4"; highlightColor = "var(--call-g4)"; icon = "▲"; }
+        else if (s.rule.startsWith("G5")) { stratClass = "strat-g5"; badgeClass = "badge-g5"; highlightColor = "var(--call-g5)"; icon = "▲"; }
+
+        card.className = "sig-card " + stratClass;
+
+        const dateObj = new Date(s.datetime);
+        const dateStr = dateObj.toLocaleDateString('es-ES', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' });
+        const timeStr = dateObj.toLocaleTimeString('es-ES', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false });
+
+        let extraHtml = "";
+        if (s.channel_bars !== undefined) {
+          extraHtml += `<div class="sig-row"><span class="label">Canal roto:</span><span class="val" style="color:var(--call-g5);">${s.channel_bars} velas (Techo: $${s.line_break ? s.line_break.toFixed(2) : '-'})</span></div>`;
+        }
+        if (s.rsi14 !== null && s.rsi14 !== undefined) {
+          extraHtml += `<div class="sig-row"><span class="label">RSI(14) 1H:</span><span class="val" style="color:${highlightColor};">${s.rsi14}</span></div>`;
+        }
+        if (s.mm100 !== null && s.mm100 !== undefined) {
+          extraHtml += `<div class="sig-row"><span class="label">PM100 / PM200:</span><span class="val">$${s.mm100.toFixed(2)} / $${s.mm200 ? s.mm200.toFixed(2) : '-'}</span></div>`;
+        }
+        if (s.gap_pct !== undefined) {
+          extraHtml += `<div class="sig-row"><span class="label">Gap Apertura:</span><span class="val" style="color:var(--put-g4);">+${s.gap_pct.toFixed(2)}%</span></div>`;
+        }
+
+        card.innerHTML = `
+          <div class="sig-top">
+            <span class="sig-ticker" style="color:${highlightColor};">${icon} ${s.ticker} · ${s.direction}</span>
+            <span class="${badgeClass}">${s.rule}</span>
+          </div>
+          <div class="sig-row"><span class="label">Fecha:</span><span class="val">${dateStr}</span></div>
+          <div class="sig-row"><span class="label">Hora Señal:</span><span class="val-highlight" style="color:${highlightColor};">${s.signal_time || timeStr + ' NY'}</span></div>
+          <div class="sig-row"><span class="label">Vela Horaria:</span><span class="val">${s.candle_period || timeStr + ' NY'}</span></div>
+          <div class="sig-row"><span class="label">Precio Entrada:</span><span class="val-highlight">$${s.close.toFixed(2)}</span></div>
+          ${extraHtml}
+          <div class="contract-box">
+            <div class="contract-title">${s.live_option_symbol ? 'Contrato en Vivo (Alpaca)' : 'Especificación del Contrato (<=4% OTM)'}</div>
+            <div class="sig-row"><span class="label">Vencimiento:</span><span class="val">${s.expiry}</span></div>
+            <div class="sig-row"><span class="label">Strike exacto:</span><span class="val" style="color:#fbbf24; font-weight:700;">${s.suggested_strike}</span></div>
+            <div class="sig-row"><span class="label">${s.live_ask ? 'Precio Ask en vivo:' : 'Rango prima:'}</span><span class="val" style="color:#38bdf8; font-weight:700;">${s.suggested_premium}</span></div>
+            <div class="sig-row"><span class="label">Salida Limit (+100%):</span><span class="val" style="color:var(--call-g5); font-weight:700;">${s.target_exit}</span></div>
+          </div>
+        `;
+
+        card.onclick = () => {
+          document.querySelectorAll(".sig-card").forEach(c => c.classList.remove("selected"));
+          card.classList.add("selected");
+          const ts = s.timestamp;
+          chart.timeScale().setVisibleRange({ from: ts - 86400 * 3, to: ts + 86400 * 3 });
+        };
+
+        box.appendChild(card);
+      });
+    }
+
+    async function forceRefreshData() {
+      const btn = document.getElementById("refresh-btn");
+      btn.textContent = "Actualizando...";
+      try {
+        await fetch("/api/refresh", { method: "POST" });
+        await loadAllSignals(true);
+        await loadTickerData(currentTicker, false);
+      } catch (e) {
+        console.error(e);
+      } finally {
+        btn.textContent = "Refrescar";
+      }
+    }
+
+    async function testMobileAlert() {
+      try {
+        const r = await fetch("/api/test-alert", { method: "POST" });
+        const res = await r.json();
+        alert(res.detail);
+      } catch (e) {
+        alert("Error al conectar: " + e);
+      }
+    }
+
+    window.onload = initApp;
+  </script>
+</body>
+</html>

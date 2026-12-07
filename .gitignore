@@ -1,0 +1,15 @@
+# Entornos virtuales
+venv/
+panel/venv/
+.env
+
+# Caché de Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Estado local de alertas y logs
+output/sent_alerts.json
+*.log
+.DS_Store
+Thumbs.db

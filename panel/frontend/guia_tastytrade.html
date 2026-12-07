@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Guía Operativa Tastytrade · GRIALTRADING</title>
+<style>
+  @page {
+    size: A4;
+    margin: 15mm 15mm 15mm 15mm;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #1a1f36;
+    background: #fff;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .page-break {
+    page-break-after: always;
+  }
+  .header-main {
+    text-align: center;
+    border-bottom: 2px solid #2979ff;
+    padding-bottom: 10px;
+    margin-bottom: 15px;
+  }
+  .header-main h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    color: #0b0e14;
+  }
+  .header-main p {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: #555;
+    font-weight: 600;
+  }
+  .badge-quick {
+    display: inline-block;
+    background: #e3f2fd;
+    color: #1565c0;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 11px;
+    margin-top: 5px;
+    text-transform: uppercase;
+  }
+  .card {
+    border: 1.5px solid #dcdfe6;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    background: #fafbfc;
+  }
+  .card-1 { border-left: 6px solid #00c853; }
+  .card-2 { border-left: 6px solid #ff9100; }
+  .card-3 { border-left: 6px solid #2979ff; }
+  .card-title {
+    font-size: 14px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .steps-list {
+    margin: 0 0 8px 0;
+    padding-left: 18px;
+    font-size: 12px;
+    color: #333;
+  }
+  .steps-list li { margin-bottom: 3px; }
+  table.field-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+    font-size: 11.5px;
+    background: #fff;
+  }
+  table.field-table th, table.field-table td {
+    border: 1px solid #d0d7de;
+    padding: 5px 8px;
+    text-align: left;
+  }
+  table.field-table th {
+    background: #f1f3f5;
+    font-weight: 700;
+    width: 35%;
+  }
+  .highlight-green { color: #00873a; font-weight: 800; }
+  .highlight-orange { color: #d84315; font-weight: 800; }
+  .highlight-blue { color: #0d47a1; font-weight: 800; }
+  .warning-box {
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+    border-left: 5px solid #ffb300;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    margin-top: 10px;
+  }
+  .warning-title { font-weight: 800; color: #b78103; margin-bottom: 2px; }
+  
+  /* PÁGINA 2 Y SIGUIENTES */
+  h2.sec-title {
+    font-size: 16px;
+    border-bottom: 1.5px solid #e1e4e8;
+    padding-bottom: 5px;
+    margin-top: 20px;
+    margin-bottom: 10px;
+    color: #0d1117;
+  }
+  p, li { color: #24292e; }
+  .info-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 12px;
+  }
+  .info-table th, .info-table td {
+    border: 1px solid #d0d7de;
+    padding: 6px 10px;
+  }
+  .info-table th {
+    background: #f6f8fa;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+<!-- ========================================== -->
+<!-- PÁGINA 1: RESUMEN GRÁFICO (CHULETA RÁPIDA) -->
+<!-- ========================================== -->
+<div class="header-main">
+  <h1>GRIALTRADING</h1>
+  <p>CHULETA RÁPIDA DE OPERACIONES EN TASTYTRADE (MÓVIL)</p>
+  <span class="badge-quick">Hoja de Referencia Rápida para Entradas y Salidas</span>
+</div>
+
+<!-- PASO 1 -->
+<div class="card card-1">
+  <div class="card-title highlight-green">1️⃣ COMPRA (Al sonar Telegram a la hora en punto)</div>
+  <ol class="steps-list">
+    <li>Busca el <b>Ticker</b> (ej: <code>QQQ</code> o <code>USO</code>) ➔ Toca <b>Trade</b> ➔ Abre la <b>Fecha</b> de vencimiento.</li>
+    <li>Elige la columna: <b>CALLS</b> (izquierda) o <b>PUTS</b> (derecha).</li>
+    <li><b>⚠️ REGLA DE ORO</b>: Toca sobre la columna <b>[ ASK ]</b> (verde) del Strike sugerido.</li>
+  </ol>
+  <table class="field-table">
+    <tr><th>QTY (Cantidad)</th><td><b>2</b> (Pulsa el botón <code>+</code> para comprar 2 contratos).</td></tr>
+    <tr><th>ORDER TYPE</th><td><b>LIMIT</b> (Siempre fija el precio; nunca Market).</td></tr>
+    <tr><th>LIMIT PRICE</th><td><b>Precio del Ask</b> o el sugerido en la alerta (ej: <code>$0.25</code>).</td></tr>
+    <tr><th>TIME-IN-FORCE (TIF)</th><td><b>DAY</b> (Válida solo para hoy; si no se ejecuta se cancela sola).</td></tr>
+  </table>
+  <div style="font-size: 11px; margin-top: 5px; font-weight: 700; color: #00873a;">
+    ➔ Pulsa <b>Review & Send</b> ➔ Desliza <b>Send Order</b>.
+  </div>
+</div>
+
+<!-- PASO 2 -->
+<div class="card card-2">
+  <div class="card-title highlight-orange">2️⃣ TAKE PROFIT (Al comprarse: Vender 1 contrato al +100%)</div>
+  <ol class="steps-list">
+    <li>Ve a la pestaña <b>Positions</b> (tu cartera abajo).</li>
+    <li>Toca encima de la posición abierta ➔ Pulsa <b>Close Position</b>.</li>
+  </ol>
+  <table class="field-table">
+    <tr><th>QTY (Cantidad)</th><td><b>1</b> (⚠️ Bájalo de 2 a 1. Solo vendemos la mitad).</td></tr>
+    <tr><th>ORDER TYPE</th><td><b>LIMIT</b> (Orden de venta programada).</td></tr>
+    <tr><th>LIMIT PRICE</th><td><b>EL DOBLE</b> de lo que pagaste (ej: compraste a <code>$0.25</code> ➔ pones <code>$0.50</code>).</td></tr>
+    <tr><th>TIME-IN-FORCE (TIF)</th><td><b>GTC</b> ⚠️ (<i>Good 'Til Cancelled</i> = Válida hasta que se cumpla).</td></tr>
+  </table>
+  <div style="font-size: 11px; margin-top: 5px; font-weight: 700; color: #d84315;">
+    ➔ Pulsa <b>Review & Send</b> ➔ Desliza <b>Send Order</b>. <br>
+    <i>(Tu inversión ya está recuperada al 100%. El 2º contrato corre GRATIS a buscar el +300% o +500%).</i>
+  </div>
+</div>
+
+<!-- PASO 3 -->
+<div class="card card-3">
+  <div class="card-title highlight-blue">3️⃣ CERRAR TODO AL MOMENTO (Cobrar el 2º contrato o salirte)</div>
+  <ol class="steps-list">
+    <li>Ve a <b>Positions</b> ➔ Toca la posición ➔ Pulsa <b>Close Position</b>.</li>
+    <li>Rellena las casillas para ejecutar en el acto:</li>
+  </ol>
+  <table class="field-table">
+    <tr><th>QTY (Cantidad)</th><td><b>Todos los que te queden</b> (1 o los que tengas abiertos).</td></tr>
+    <tr><th>ORDER TYPE</th><td><b>MARKET</b> (Se vende en 1 segundo) o <b>LIMIT</b> en el precio del Bid.</td></tr>
+    <tr><th>TIME-IN-FORCE (TIF)</th><td><b>DAY</b></td></tr>
+  </table>
+  <div style="font-size: 11px; margin-top: 5px; font-weight: 700; color: #0d47a1;">
+    ➔ Pulsa <b>Review & Send</b> ➔ Desliza <b>Send Order</b>.
+  </div>
+</div>
+
+<div class="warning-box">
+  <div class="warning-title">⚠️ REGLA DE ORO DE VENCIMIENTO:</div>
+  <b>NUNCA dejes que el 2º contrato venza el viernes</b>. Se vende siempre en Tastytrade antes del viernes a las <b>21:30 hora de España</b> para recoger todas las ganancias en efectivo.
+</div>
+
+<div class="page-break"></div>
+
+<!-- ========================================== -->
+<!-- PÁGINA 2: MANUAL COMPLETO Y EXPLICACIÓN   -->
+<!-- ========================================== -->
+<div class="header-main">
+  <h1>MANUAL OPERATIVO COMPLETO</h1>
+  <p>SISTEMA CUANTITATIVO GRIALTRADING · METODOLOGÍA ALEJANDRO CARDONA</p>
+</div>
+
+<h2 class="sec-title">1. Entendiendo la interfaz de Tastytrade Mobile</h2>
+<p>
+  Tastytrade es una plataforma diseñada por y para operadores de opciones. La regla más importante de su interfaz es el código de colores al pulsar precios:
+</p>
+<ul>
+  <li><b>Tocar la columna ASK (Verde)</b> = <b>COMPRAR (Long)</b>. Siempre que vayas a entrar en una opción recomendada por GRIALTRADING, debes pulsar en el número de la columna <b>ASK</b>.</li>
+  <li><b>Tocar la columna BID (Rojo)</b> = <b>VENDER (Short)</b>. Se utiliza al cerrar posiciones.</li>
+  <li><b>CALLS vs PUTS</b>: En la vista de tabla (*Table*), a la izquierda tienes los CALLs (para subidas) y a la derecha los PUTs (para caídas). En el centro verás la columna gris con los <i>Strikes</i> (precios de ejercicio).</li>
+</ul>
+
+<h2 class="sec-title">2. La Filosofía de los 2 Contratos (Gestión de Riesgo)</h2>
+<p>
+  La gran ventaja del método enseñado en el seminario es que <b>elimina el miedo y la avaricia</b> mediante la técnica de posición gratis:
+</p>
+<table class="info-table">
+  <thead>
+    <tr>
+      <th>Fase</th>
+      <th>Acción</th>
+      <th>Riesgo</th>
+      <th>Resultado Financiero</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>1. Entrada</b></td>
+      <td>Compras 2 contratos a $0.25</td>
+      <td>$50 USD</td>
+      <td>Riesgo máximo limitado a los $50 pagados.</td>
+    </tr>
+    <tr>
+      <td><b>2. Primer Objetivo</b></td>
+      <td>Vendes 1 contrato a $0.50 (+100%)</td>
+      <td><b>$0 USD</b></td>
+      <td>Te reembolsan los $50 USD. Recuperas el 100% de tu capital.</td>
+    </tr>
+    <tr>
+      <td><b>3. El Runner (Libre)</b></td>
+      <td>Dejas correr el 2º contrato</td>
+      <td><b>CERO</b></td>
+      <td>Cualquier ganancia adicional (+200%, +400%, +800%) es beneficio neto puro.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 class="sec-title">3. ¿Cuándo liquidar el segundo contrato libre?</h2>
+<p>
+  Una vez que el primer contrato se vendió al doble y tu inversión está a salvo en tu cuenta bancaria, el segundo contrato se gestiona con estas 3 reglas del manual:
+</p>
+<ol>
+  <li><b>Regla de la Vela Opuesta en 1H</b>:
+    <ul>
+      <li><b>En PUTs (Estrategias 9, 10, 11)</b>: Se mantiene la posición mientras las velas horarias sigan cayendo. Si aparece la primera vela verde sólida cerrando arriba en 1 hora, se cierra la posición.</li>
+      <li><b>En CALLs (Estrategias 1, 4, 5, 6)</b>: Se mantiene mientras las velas sigan subiendo. Si aparece una vela roja sólida que anule la tendencia, se cierra.</li>
+    </ul>
+  </li>
+  <li><b>Venta en Apertura de Gap (09:30 NY / 15:30 España)</b>: Si al día siguiente el mercado amanece con un salto eufórico a tu favor y tu opción cotiza a +200% o +400%, vende en los primeros 10 minutos de la apertura. No esperes a que se desinfle.</li>
+  <li><b>Límite del Viernes</b>: Toda opción con vencimiento semanal debe cerrarse antes de las 21:30 hora española del viernes para evitar la desintegración del valor temporal (*Theta*) o asignación de acciones.</li>
+</ol>
+
+<div class="page-break"></div>
+
+<!-- ========================================== -->
+<!-- PÁGINA 3: ESTRATEGIAS Y HORARIOS           -->
+<!-- ========================================== -->
+<h2 class="sec-title">4. Horarios de Alerta de GRIALTRADING (España y Nueva York)</h2>
+<p>
+  El bot opera exclusivamente sobre <b>velas de 1 HORA completamente cerradas</b>. Por esa razón, <b>NUNCA</b> recibirás alertas a mitad de hora (como a las 16:20 o 18:35). Las alertas solo sonarán en los primeros segundos tras el cambio de hora:
+</p>
+
+<table class="info-table">
+  <thead>
+    <tr>
+      <th>Hora España (CET)</th>
+      <th>Hora Nueva York (EST)</th>
+      <th>Estrategias que pueden disparar</th>
+      <th>Comentarios</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>16:00 h</b></td>
+      <td>10:00 h</td>
+      <td>🔴 <b>Estrategia 9</b> (Primera vela roja PUT)</td>
+      <td>Única alerta de la mañana. Caza el rechazo institucional.</td>
+    </tr>
+    <tr>
+      <td><b>17:00 h</b></td>
+      <td>11:00 h</td>
+      <td>🟢 <b>CALLs (1, 4, 5, 6)</b> / 🟠 <b>PUT (10)</b> / 🌸 <b>PUT (11)</b></td>
+      <td>Apertura de la ventana principal de compras.</td>
+    </tr>
+    <tr>
+      <td><b>18:00 h</b></td>
+      <td>12:00 h</td>
+      <td>Cualquier estrategia confirmada</td>
+      <td>Señal de mediodía.</td>
+    </tr>
+    <tr>
+      <td><b>19:00 h</b></td>
+      <td>13:00 h</td>
+      <td>Cualquier estrategia confirmada</td>
+      <td>Señal de inicio de tarde.</td>
+    </tr>
+    <tr>
+      <td><b>20:00 h</b></td>
+      <td>14:00 h</td>
+      <td>Cualquier estrategia confirmada</td>
+      <td>Rupturas de tarde en Wall Street.</td>
+    </tr>
+    <tr>
+      <td><b>21:00 h</b></td>
+      <td>15:00 h</td>
+      <td>Cualquier estrategia confirmada</td>
+      <td>Penúltima vela de la sesión.</td>
+    </tr>
+    <tr>
+      <td><b>21:55 h ⚠️</b></td>
+      <td>15:55 h</td>
+      <td>Última vela del día (Cierre de mercado)</td>
+      <td><b>Margen de 5 minutos</b> para ejecutar antes del cierre de las 22:00 h.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 class="sec-title">5. Código de Colores de las Señales en Telegram</h2>
+<table class="info-table">
+  <thead>
+    <tr>
+      <th>Color / Emoji</th>
+      <th>Estrategia</th>
+      <th>Dirección</th>
+      <th>Concepto Clave</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>🟢 <b>Verde Esmeralda</b></td>
+      <td>1 · MM40 (20 sobre 40)</td>
+      <td><b>CALL</b></td>
+      <td>Rebote en promedio móvil de 40 en tendencia alcista.</td>
+    </tr>
+    <tr>
+      <td>🍏 <b>Verde Lima</b></td>
+      <td>4 · Ruptura Canal Bajista</td>
+      <td><b>CALL</b></td>
+      <td>Ruptura del techo de un canal de caída tras maduración.</td>
+    </tr>
+    <tr>
+      <td>🔵 <b>Azul Cyan</b></td>
+      <td>5 · Gap Normal al Alza</td>
+      <td><b>CALL</b></td>
+      <td>Salto de apertura alcista con vela verde que supera techo.</td>
+    </tr>
+    <tr>
+      <td>🟣 <b>Violeta / Fucsia</b></td>
+      <td>6 · Gap Bajista al Alza</td>
+      <td><b>CALL</b></td>
+      <td>Apertura en hueco bajista que es absorbida por compradores.</td>
+    </tr>
+    <tr>
+      <td>🔴 <b>Rojo Carmesí</b></td>
+      <td>9 · Primera Vela Roja (10:00)</td>
+      <td><b>PUT</b></td>
+      <td>Venta agresiva institucional en la primera hora de mercado.</td>
+    </tr>
+    <tr>
+      <td>🟠 <b>Naranja Fuego</b></td>
+      <td>10 · Ruptura Piso del Gap</td>
+      <td><b>PUT</b></td>
+      <td>Trampa de toros: perforación del soporte de la primera vela.</td>
+    </tr>
+    <tr>
+      <td>🌸 <b>Rosa Claro</b></td>
+      <td>11 · Cuatro Pasos (Verde-Rojo)</td>
+      <td><b>PUT</b></td>
+      <td>Rebote fallido contra la MM40 dentro de un canal bajista.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div style="margin-top: 25px; text-align: center; font-size: 11px; color: #666; border-top: 1px solid #ddd; padding-top: 8px;">
+  GRIALTRADING · Sistema Cuantitativo Automatizado 1H · Alejandro Cardona · Documento Operativo
+</div>
+
+</body>
+</html>

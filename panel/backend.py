@@ -1,0 +1,232 @@
+# panel/backend.py
+# Backend en tiempo real para GEMINITRADINGBOT 1H (Suite Élite G1–G4)
+
+import os
+import sys
+import time
+import threading
+from datetime import datetime
+from zoneinfo import ZoneInfo
+import pandas as pd
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
+from config import TICKERS, DAYS_HISTORY, TICKER_OPTIONS_GUIDE, COOLDOWN_BARS
+from data.provider import get_hourly_bars
+from engine.indicators import add_moving_averages
+from engine.strategies import (
+    strat_g1_techo_pm100,
+    strat_g2_rsi_techo,
+    strat_g3_gap_trampa,
+    strat_g4_canal_libre_call,
+    strat_g5_mm40_libre_call,
+)
+from engine.notifications import check_and_notify_new_signals, notify_signal
+from engine.options_selector import apply_option_specs_to_signals
+
+app = FastAPI(title="GEMINITRADINGBOT 1H · Suite Élite (G1–G4)")
+
+STATE = {
+    "signals": [],
+    "last_update": None,
+    "is_calculating": False,
+    "lock": threading.Lock(),
+}
+
+
+def compute_signals_for_ticker(ticker: str, force_refresh: bool = False):
+    df = get_hourly_bars(ticker, days=DAYS_HISTORY, force_refresh=force_refresh)
+    df = add_moving_averages(df)
+
+    signals = []
+    last_put_idx = -COOLDOWN_BARS - 1
+    last_call_idx = -COOLDOWN_BARS - 1
+
+    for i in range(205, len(df)):
+        if i - last_put_idx >= COOLDOWN_BARS:
+            res_put = (
+                strat_g1_techo_pm100(df, i, ticker=ticker)
+                or strat_g2_rsi_techo(df, i, ticker=ticker)
+                or strat_g3_gap_trampa(df, i, ticker=ticker)
+            )
+            if res_put:
+                signals.append(res_put)
+                last_put_idx = i
+
+        if i - last_call_idx >= COOLDOWN_BARS:
+            res_call = (
+                strat_g4_canal_libre_call(df, i, ticker=ticker)
+                or strat_g5_mm40_libre_call(df, i, ticker=ticker)
+            )
+            if res_call:
+                signals.append(res_call)
+                last_call_idx = i
+
+    signals.sort(key=lambda s: s["timestamp"])
+    apply_option_specs_to_signals(signals, enrich_recent_live=True)
+    return signals, df
+
+
+def update_all_signals(force_refresh: bool = False):
+    with STATE["lock"]:
+        if STATE["is_calculating"]:
+            return
+        STATE["is_calculating"] = True
+
+    try:
+        all_sigs = []
+        for ticker in TICKERS:
+            try:
+                sigs, _ = compute_signals_for_ticker(ticker, force_refresh=force_refresh)
+                all_sigs.extend(sigs)
+            except Exception as e:
+                print(f"[Gemini Backend Error] {ticker}: {e}")
+
+        all_sigs.sort(key=lambda s: s["timestamp"], reverse=True)
+        STATE["signals"] = all_sigs
+        STATE["last_update"] = datetime.now(ZoneInfo("America/New_York")).isoformat()
+        print(f"[Gemini Backend] {len(all_sigs)} señales totales (G1–G5) calculadas.")
+
+        try:
+            check_and_notify_new_signals(all_sigs)
+        except Exception as e_notif:
+            print(f"[Gemini Notificaciones Error] {e_notif}")
+    finally:
+        STATE["is_calculating"] = False
+
+
+def background_realtime_worker():
+    update_all_signals(force_refresh=True)
+    while True:
+        now_ny = datetime.now(ZoneInfo("America/New_York"))
+        is_closing_window = (now_ny.hour == 15 and 54 <= now_ny.minute <= 58)
+        time.sleep(5 if is_closing_window else 30)
+        try:
+            update_all_signals(force_refresh=True)
+        except Exception as e:
+            print(f"[Gemini Worker Error] {e}")
+
+
+@app.on_event("startup")
+def startup_event():
+    t = threading.Thread(target=background_realtime_worker, daemon=True)
+    t.start()
+
+
+@app.get("/api/tickers")
+def get_tickers():
+    return {
+        "tickers": TICKERS,
+        "guide": TICKER_OPTIONS_GUIDE,
+    }
+
+
+@app.get("/api/bars/{ticker}")
+def get_bars(ticker: str, refresh: bool = False):
+    if ticker not in TICKERS:
+        raise HTTPException(status_code=404, detail=f"Ticker {ticker} no configurado.")
+
+    try:
+        _, df = compute_signals_for_ticker(ticker, force_refresh=refresh)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    bars = []
+    mm20_data, mm40_data, mm100_data, mm200_data = [], [], [], []
+
+    for _, r in df.iterrows():
+        ts = int(r["timestamp_sec"])
+        bars.append({
+            "time": ts,
+            "open": float(r["open"]),
+            "high": float(r["high"]),
+            "low": float(r["low"]),
+            "close": float(r["close"]),
+        })
+        if pd.notna(r["mm20"]):
+            mm20_data.append({"time": ts, "value": float(r["mm20"])})
+        if pd.notna(r["mm40"]):
+            mm40_data.append({"time": ts, "value": float(r["mm40"])})
+        if pd.notna(r["mm100"]):
+            mm100_data.append({"time": ts, "value": float(r["mm100"])})
+        if pd.notna(r["mm200"]):
+            mm200_data.append({"time": ts, "value": float(r["mm200"])})
+
+    ticker_signals = [s for s in STATE["signals"] if s["ticker"] == ticker]
+    return {
+        "ticker": ticker,
+        "bars": bars,
+        "mm20": mm20_data,
+        "mm40": mm40_data,
+        "mm100": mm100_data,
+        "mm200": mm200_data,
+        "signals": ticker_signals,
+        "guide": TICKER_OPTIONS_GUIDE.get(ticker, {}),
+    }
+
+
+@app.get("/api/signals")
+def get_signals(refresh: bool = False):
+    if refresh:
+        update_all_signals(force_refresh=True)
+    return {
+        "status": "calculando" if STATE["is_calculating"] else "ok",
+        "last_update": STATE["last_update"],
+        "count": len(STATE["signals"]),
+        "signals": STATE["signals"],
+    }
+
+
+@app.post("/api/refresh")
+@app.get("/api/refresh")
+def force_refresh():
+    update_all_signals(force_refresh=True)
+    return {
+        "status": "ok",
+        "last_update": STATE["last_update"],
+        "count": len(STATE["signals"]),
+    }
+
+
+@app.post("/api/test-alert")
+@app.get("/api/test-alert")
+def test_alert():
+    test_sig = {
+        "rule": "G1 · Techo PM100",
+        "direction": "PUT",
+        "ticker": "DKNG",
+        "datetime": datetime.now(ZoneInfo("America/New_York")).isoformat(),
+        "timestamp": int(datetime.now(ZoneInfo("America/New_York")).timestamp()),
+        "close": 17.89,
+        "mm100": 18.20,
+        "mm200": 19.10,
+        "rsi14": 54.2,
+        "candle_period": "11:00 a 12:00 NY",
+        "signal_time": "12:00 NY (cierre de vela)",
+        "target_exit": "+100% (el doble)",
+        "suggested_strike": "PUT $17.50 (-2.2% OTM)",
+        "suggested_premium": "$0.20 - $0.75 (máx 4% OTM)",
+        "expiry": "L-M: Viernes / X-J-V: máx. 7 días",
+    }
+    success = notify_signal(test_sig)
+    return {
+        "status": "ok" if success else "error",
+        "detail": "Alerta GeminiTrading enviada correctamente" if success else "No se pudo enviar. Revisa config.py",
+        "signal": test_sig,
+    }
+
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    html_path = os.path.join(os.path.dirname(__file__), "frontend", "index.html")
+    with open(html_path, "r", encoding="utf-8") as f:
+        return HTMLResponse(f.read())
+
+
+static_dir = os.path.join(os.path.dirname(__file__), "frontend")
+app.mount("/static", StaticFiles(directory=static_dir), name="static")
