@@ -22,7 +22,6 @@ from engine.indicators import add_moving_averages
 from engine.strategies import (
     strat_g1_techo_pm100,
     strat_g2_rsi_techo,
-    strat_g3_gap_trampa,
     strat_g4_canal_libre_call,
     strat_g5_mm40_libre_call,
 )
@@ -52,7 +51,6 @@ def compute_signals_for_ticker(ticker: str, force_refresh: bool = False):
             res_put = (
                 strat_g1_techo_pm100(df, i, ticker=ticker)
                 or strat_g2_rsi_techo(df, i, ticker=ticker)
-                or strat_g3_gap_trampa(df, i, ticker=ticker)
             )
             if res_put:
                 signals.append(res_put)
@@ -90,7 +88,7 @@ def update_all_signals(force_refresh: bool = False):
         all_sigs.sort(key=lambda s: s["timestamp"], reverse=True)
         STATE["signals"] = all_sigs
         STATE["last_update"] = datetime.now(ZoneInfo("America/New_York")).isoformat()
-        print(f"[Gemini Backend] {len(all_sigs)} señales totales (G1–G5) calculadas.")
+        print(f"[Gemini Backend] {len(all_sigs)} señales totales (G1, G2, G4, G5) calculadas.")
 
         try:
             check_and_notify_new_signals(all_sigs)

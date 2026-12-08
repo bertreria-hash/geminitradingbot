@@ -10,7 +10,6 @@ from engine.options_selector import apply_option_specs_to_signals
 from engine.strategies import (
     strat_g1_techo_pm100,
     strat_g2_rsi_techo,
-    strat_g3_gap_trampa,
     strat_g4_canal_libre_call,
     strat_g5_mm40_libre_call,
 )
@@ -25,12 +24,11 @@ def run_ticker(ticker: str, days: int = DAYS_HISTORY, force_refresh: bool = Fals
     last_call_idx = -COOLDOWN_BARS - 1
 
     for i in range(205, len(df)):
-        # Motor PUT con cooldown unificado (prioridad G1 -> G2 -> G3, nunca duplica señales en el mismo giro)
+        # Motor PUT con cooldown unificado (G1 -> G2)
         if i - last_put_idx >= COOLDOWN_BARS:
             res_put = (
                 strat_g1_techo_pm100(df, i, ticker=ticker)
                 or strat_g2_rsi_techo(df, i, ticker=ticker)
-                or strat_g3_gap_trampa(df, i, ticker=ticker)
             )
             if res_put:
                 signals.append(res_put)
@@ -59,7 +57,7 @@ def run_all(force_refresh: bool = False):
             all_signals.extend(sigs)
             counts = {
                 code: len([s for s in sigs if s["rule"].startswith(code)])
-                for code in ("G1", "G2", "G3", "G4", "G5")
+                for code in ("G1", "G2", "G4", "G5")
             }
             print(f"[{ticker}] {len(sigs)} señales ({counts})")
         except Exception as e:
@@ -71,7 +69,7 @@ def run_all(force_refresh: bool = False):
 
 def main():
     print("=" * 60)
-    print("Iniciando GEMINITRADINGBOT 1H · Suite Élite (G1, G2, G3, G4, G5)")
+    print("Iniciando GEMINITRADINGBOT 1H · Suite Élite (G1, G2, G4, G5)")
     print(f"Tickers ({len(TICKERS)}): {', '.join(TICKERS)}")
     print("=" * 60)
     signals = run_all(force_refresh=True)

@@ -2,8 +2,7 @@
 # GEMINITRADINGBOT - Suite Élite 1H (PM20, PM40, PM100, PM200 y RSI14)
 # Reglas depuradas de alta fiabilidad (>= 11:00 NY cierre, sin velas de apertura caóticas):
 #   - G1 · Techo PM100 (PUT): Rebote contra PM100 descendente con rechazo rojo limpio
-#   - G2 · RSI Techo 100 (PUT): Sobrecompra RSI >= 58 bajo tendencia macro bajista PM100 < PM200
-#   - G3 · Gap Trampa (PUT): Gap alcista >= +0.3% bajo PM100 que falla en vela de 10:00-11:00 NY
+#   - G2 · RSI Techo 100 (PUT): Sobrecompra RSI >= 58 bajo tendencia bajista (PM20 < PM40 y PM100 < PM200)
 #   - G4 · Canal Libre (CALL): Ruptura de canal bajista >= 15 velas sin techo PM100/PM200 cercano y PM20 al alza
 #   - G5 · MM40 Libre (CALL): '20 sobre 40' con MM40 subiendo y sin techo PM100/PM200 cercano
 
@@ -109,10 +108,12 @@ def strat_g2_rsi_techo(df: pd.DataFrame, idx: int, ticker: str = "DKNG"):
     if bar["datetime"].hour < MIN_HOUR_NY or pd.isna(bar["mm200"]) or pd.isna(bar["rsi14"]):
         return None
 
+    m20 = float(bar["mm20"])
+    m40 = float(bar["mm40"])
     m100 = float(bar["mm100"])
     m200 = float(bar["mm200"])
     c = float(bar["close"])
-    if not (m100 < m200 and m100 <= float(df["mm100"].iloc[idx - 5]) and c < m200):
+    if not (m20 < m40 and m100 < m200 and m100 <= float(df["mm100"].iloc[idx - 5]) and c < m200):
         return None
 
     max_rsi = float(df["rsi14"].iloc[idx - 3 : idx + 1].max())

@@ -286,7 +286,6 @@
         <span><i class="line-tag" style="background: var(--mm200-color);"></i> PM200</span>
         <span style="color: var(--put-g1);">▼ G1·PM100</span>
         <span style="color: var(--put-g2);">▼ G2·RSI</span>
-        <span style="color: var(--put-g4);">▼ G3·Gap</span>
         <span style="color: var(--call-g4);">▲ G4·Canal</span>
         <span style="color: var(--call-g5);">▲ G5·MM40</span>
       </div>
@@ -445,9 +444,6 @@
         if (s.rule.startsWith("G2")) {
           markerColor = "#ff6d00";
           markerText = "▼ G2·RSI";
-        } else if (s.rule.startsWith("G3")) {
-          markerColor = "#fbbf24";
-          markerText = "▼ G3·GAP";
         } else if (s.rule.startsWith("G4")) {
           markerColor = "#00e676";
           markerText = "▲ G4·CANAL";
@@ -550,7 +546,6 @@
         let icon = "▼";
 
         if (s.rule.startsWith("G2")) { stratClass = "strat-g2"; badgeClass = "badge-g2"; highlightColor = "var(--put-g2)"; }
-        else if (s.rule.startsWith("G3")) { stratClass = "strat-g4"; badgeClass = "badge-g3-gap"; highlightColor = "var(--put-g4)"; }
         else if (s.rule.startsWith("G4")) { stratClass = "strat-g5"; badgeClass = "badge-g4"; highlightColor = "var(--call-g4)"; icon = "▲"; }
         else if (s.rule.startsWith("G5")) { stratClass = "strat-g5"; badgeClass = "badge-g5"; highlightColor = "var(--call-g5)"; icon = "▲"; }
 
