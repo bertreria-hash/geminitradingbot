@@ -15,11 +15,11 @@
       --accent-gemini: #8b5cf6;
       --accent-cyan: #06b6d4;
 
-      --put-g1: #ff1744;
-      --put-g2: #ff6d00;
+      --put-g1: #ffd700;
+      --put-g2: #e2e8f0;
       --put-g3: #f43f5e;
       --put-g4: #fbbf24;
-      --call-g4: #00e676;
+      --call-g4: #ffd700;
       --call-g5: #00e5ff;
 
       --mm20-color: #f0b90b;
@@ -230,10 +230,10 @@
       font-size: 15px;
     }
 
-    .badge-g1 { background: rgba(255,23,68,0.16); color: var(--put-g1); border: 1px solid rgba(255,23,68,0.45); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
-    .badge-g2 { background: rgba(255,109,0,0.16); color: var(--put-g2); border: 1px solid rgba(255,109,0,0.45); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+    .badge-g1 { background: rgba(255,215,0,0.16); color: var(--put-g1); border: 1px solid rgba(255,215,0,0.55); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+    .badge-g2 { background: rgba(226,232,240,0.16); color: var(--put-g2); border: 1px solid rgba(226,232,240,0.5); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
     .badge-g3 { background: rgba(244,63,94,0.16); color: var(--put-g3); border: 1px solid rgba(244,63,94,0.45); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
-    .badge-g4 { background: rgba(0,230,118,0.16); color: var(--call-g4); border: 1px solid rgba(0,230,118,0.45); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+    .badge-g4 { background: rgba(255,215,0,0.16); color: var(--call-g4); border: 1px solid rgba(255,215,0,0.55); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
     .badge-g5 { background: rgba(0,229,255,0.16); color: var(--call-g5); border: 1px solid rgba(0,229,255,0.45); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
     .badge-g3-gap { background: rgba(251,191,36,0.16); color: var(--put-g4); border: 1px solid rgba(251,191,36,0.45); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
 
@@ -284,9 +284,9 @@
         <span><i class="line-tag" style="background: var(--mm40-color);"></i> PM40</span>
         <span><i class="line-tag" style="background: var(--mm100-color);"></i> PM100</span>
         <span><i class="line-tag" style="background: var(--mm200-color);"></i> PM200</span>
-        <span style="color: var(--put-g1);">▼ G1·PM100</span>
-        <span style="color: var(--put-g2);">▼ G2·RSI</span>
-        <span style="color: var(--call-g4);">▲ G4·Canal</span>
+        <span style="color: var(--put-g1);">▼ G1·Oro</span>
+        <span style="color: var(--put-g2);">▼ G2·Plata</span>
+        <span style="color: var(--call-g4);">▲ G4·Oro</span>
         <span style="color: var(--call-g5);">▲ G5·MM40</span>
       </div>
       <div class="status-badge">
@@ -436,17 +436,17 @@
         const ts = s.timestamp;
         if (!barTimes.has(ts)) return;
 
-        let markerColor = "#ff1744";
-        let markerText = "▼ G1·PM100";
+        let markerColor = "#ffd700";
+        let markerText = "▼ G1·ORO";
         let markerPosition = "aboveBar";
         let markerShape = "arrowDown";
 
         if (s.rule.startsWith("G2")) {
-          markerColor = "#ff6d00";
-          markerText = "▼ G2·RSI";
+          markerColor = "#e2e8f0";
+          markerText = "▼ G2·PLATA";
         } else if (s.rule.startsWith("G4")) {
-          markerColor = "#00e676";
-          markerText = "▲ G4·CANAL";
+          markerColor = "#ffd700";
+          markerText = "▲ G4·ORO";
           markerPosition = "belowBar";
           markerShape = "arrowUp";
         } else if (s.rule.startsWith("G5")) {

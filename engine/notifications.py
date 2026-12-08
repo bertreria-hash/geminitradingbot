@@ -23,11 +23,11 @@ def get_strategy_emoji_and_badge(rule: str, direction: str) -> tuple[str, str]:
     """Retorna el icono de triángulo/flecha y el nombre de la estrategia GeminiTrading."""
     r = rule.lower()
     if r.startswith("g1") or "techo pm100" in r:
-        return "🔻", "PUT G1·Techo PM100"
+        return "🥇🔻", "PUT G1·Techo PM100 (FLECHA DE ORO)"
     elif r.startswith("g2") or "rsi techo" in r:
-        return "🔽", "PUT G2·RSI Techo 100"
+        return "🥈🔽", "PUT G2·RSI Techo 100 (FLECHA DE PLATA)"
     elif r.startswith("g4") or "canal" in r:
-        return "🔺", "CALL G4·Canal Libre"
+        return "🥇🔺", "CALL G4·Canal Libre (FLECHA DE ORO)"
     elif r.startswith("g5") or "mm40" in r:
         return "⬆️", "CALL G5·MM40 Libre"
 
