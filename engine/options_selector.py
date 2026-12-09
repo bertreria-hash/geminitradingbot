@@ -42,7 +42,7 @@ def get_target_expiry_spec(ref_date) -> dict:
         # X-J-V -> Viernes de la próxima semana (9d en X, 8d en J, 7d en V)
         days_ahead = 11 - wd
         target_date = ref_date + timedelta(days=days_ahead)
-        min_date = target_date - timedelta(days=2)
+        min_date = target_date
         max_date = target_date
         label = f"Viernes {target_date.strftime('%d/%m/%Y')} ({days_ahead} días)"
     else:
@@ -107,7 +107,7 @@ def fetch_live_option_contract(ticker: str, direction: str, spot: float) -> dict
     max_otm = 0.0255
     target_otm = 0.0175
     target_ask = float(guide.get("target_ask", 0.45))
-    max_ask_pref = float(guide.get("max_ask", 0.75))
+    max_ask_pref = 0.75
 
     now_ny = datetime.now(ZoneInfo("America/New_York"))
     exp_spec = get_target_expiry_spec(now_ny.date())
@@ -124,9 +124,9 @@ def fetch_live_option_contract(ticker: str, direction: str, spot: float) -> dict
 
     if opt_type == "call":
         s_min = round(spot * 1.008, 2)
-        s_max = round(spot * 1.040, 2)
+        s_max = round(spot * 1.065, 2)
     else:
-        s_min = round(spot * 0.960, 2)
+        s_min = round(spot * 0.935, 2)
         s_max = round(spot * 0.992, 2)
 
     url = (
@@ -152,8 +152,10 @@ def fetch_live_option_contract(ticker: str, direction: str, spot: float) -> dict
     if not snapshots:
         return None
 
-    candidates_strict = []
-    candidates_wide = []
+    tier1_strict_cap = []   # 1.0% - 2.55% OTM y Ask <= $0.75
+    tier2_wider_cap = []    # Hasta 6.5% OTM y Ask <= $0.75 (prioriza el strike más cercano)
+    tier3_fallback = []     # Sin contratos <= $0.75 (ej. SPY/QQQ caros)
+
     for occ, snap in snapshots.items():
         if len(occ) < 15:
             continue
@@ -166,7 +168,7 @@ def fetch_live_option_contract(ticker: str, direction: str, spot: float) -> dict
         # Usar Ask cuando el spread es sano; fuera de hora o spread ancho usar último trade
         spread_ok = bp > 0 and ap > 0 and (ap - bp) <= max(0.25, ap * 0.45)
         entry_price = ap if spread_ok else (tp if tp > 0 else ap)
-        if not entry_price or entry_price < 0.08 or entry_price > 15.0:
+        if not entry_price or entry_price < 0.12 or entry_price > 15.0:
             continue
 
         try:
@@ -178,16 +180,10 @@ def fetch_live_option_contract(ticker: str, direction: str, spot: float) -> dict
             continue
 
         otm_pct = abs(strike - spot) / spot
-        if otm_pct > 0.0405 or otm_pct < 0.008:
+        if otm_pct > 0.065 or otm_pct < 0.008:
             continue
 
-        # Priorizar fecha más cercana a target_dte, prima <= max_ask ($0.75), OTM entre 1.0% y 2.5% (ideal 1.75%)
         dte_penalty = abs(dte - target_dte) * 4.0
-        otm_penalty = abs(otm_pct - target_otm) * 40.0
-        price_penalty = max(0.0, entry_price - target_ask) * 0.45
-        over_cap_penalty = 50.0 if entry_price > max_ask_pref else 0.0
-        score = dte_penalty + otm_penalty + price_penalty + over_cap_penalty
-
         item = {
             "occ": occ,
             "strike": strike,
@@ -196,14 +192,20 @@ def fetch_live_option_contract(ticker: str, direction: str, spot: float) -> dict
             "otm_pct": otm_pct * 100,
             "ask": ap if spread_ok else entry_price,
             "entry_price": entry_price,
-            "score": score,
         }
-        if min_otm <= otm_pct <= max_otm:
-            candidates_strict.append(item)
+        if min_otm <= otm_pct <= max_otm and entry_price <= max_ask_pref:
+            item["score"] = dte_penalty + abs(otm_pct - target_otm) * 40.0 + max(0.0, entry_price - target_ask) * 0.45
+            tier1_strict_cap.append(item)
+        elif entry_price <= max_ask_pref:
+            # Buscar el strike menos lejano que cumpla Ask <= $0.75
+            low_prem_pen = 1.5 if entry_price < 0.20 else 0.0
+            item["score"] = dte_penalty + otm_pct * 100.0 + low_prem_pen
+            tier2_wider_cap.append(item)
         else:
-            candidates_wide.append(item)
+            item["score"] = dte_penalty + entry_price + abs(otm_pct - target_otm) * 20.0
+            tier3_fallback.append(item)
 
-    candidates = candidates_strict if candidates_strict else candidates_wide
+    candidates = tier1_strict_cap or tier2_wider_cap or tier3_fallback
     if not candidates:
         return None
 
