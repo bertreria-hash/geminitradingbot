@@ -43,54 +43,20 @@ def format_signal_message(s: dict) -> str:
     signal_time = s.get("signal_time", "Cierre de vela")
     candle_period = s.get("candle_period", "")
 
-    extra_lines = []
-    if s.get("line_break") is not None:
-        extra_lines.append(f"📐 *Techo Canal Roto:* `${s['line_break']:.2f}`")
-    if s.get("rsi14") is not None:
-        extra_lines.append(f"📊 *RSI(14) 1H:* `{s['rsi14']}`")
-    if s.get("mm100") is not None:
-        extra_lines.append(f"🟢 *PM100:* `${s['mm100']:.2f}`")
-    if s.get("mm200") is not None:
-        extra_lines.append(f"🟣 *PM200:* `${s['mm200']:.2f}`")
-    if s.get("gap_pct") is not None:
-        extra_lines.append(f"⚡ *Gap Apertura:* `{s['gap_pct']:+.2f}%`")
-
-    extra_str = "\n".join(extra_lines)
-    if extra_str:
-        extra_str += "\n"
-
-    suggested_strike = s.get("suggested_strike", "OTM <=4%")
+    suggested_strike = s.get("suggested_strike", "OTM 1%-2.5%")
     suggested_premium = s.get("suggested_premium", "Ask <= $0.75")
-    expiry = s.get("expiry", "máx. 7 días")
+    expiry = s.get("expiry", "Viernes")
     target_exit = s.get("target_exit", "+100% (el doble)")
 
-    dt_raw = s.get("datetime")
-    date_str = datetime.now(ZoneInfo("America/New_York")).strftime("%d/%m/%Y")
-    if dt_raw:
-        try:
-            dt_obj = datetime.fromisoformat(dt_raw) if isinstance(dt_raw, str) else dt_raw
-            date_str = dt_obj.strftime("%d/%m/%Y")
-        except Exception:
-            pass
-
     msg = (
-        f"💎 *¡SEÑAL GEMINITRADINGBOT!* 💎\n\n"
-        f"{emoji} *{direction} · {ticker}*\n"
+        f"💎 *GEMINITRADINGBOT*\n"
+        f"{emoji} *{ticker} · {direction}*\n"
         f"🏷️ *Estrategia:* {badge}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"📅 *Fecha:* `{date_str}`\n"
-        f"⏰ *Hora Cierre:* `{signal_time}`\n"
-        f"🕯️ *Vela Horaria:* `{candle_period}`\n"
-        f"💵 *Precio Entrada:* `${close:.2f}`\n"
-        f"{extra_str}"
-        f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"📋 *ESPECIFICACIÓN DEL CONTRATO*\n"
         f"• *Strike sugerido:* `{suggested_strike}`\n"
-        f"• *Prima esperada:* `{suggested_premium}`\n"
+        f"• *Prima:* `{suggested_premium}`\n"
         f"• *Vencimiento:* `{expiry}`\n"
-        f"• *Salida programada:* *{target_exit}*\n"
-        f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"📱 *Ejecuta con límite Ask ≤ $0.75 si hay liquidez.*"
+        f"• *Salida programada:* *{target_exit}*"
     )
     return msg
 

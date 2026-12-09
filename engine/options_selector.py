@@ -1,10 +1,10 @@
 # engine/options_selector.py
 # Selector Inteligente de Strike y Precio Ask Real (Alpaca Live + Respaldo Dinámico)
 # Reglas estrictas:
-#   1. Distancia OTM máxima de 3.5% - 4.0% (evita strikes lejanos que el tiempo devora)
+#   1. Distancia OTM entre 1.0% y 2.5% (strikes más cercanos con mayor Delta)
 #   2. Vencimiento por día de la semana (NY):
 #      - Lunes / Martes -> Viernes de esa misma semana
-#      - Miércoles / Jueves / Viernes -> Fecha a 7 días
+#      - Miércoles / Jueves / Viernes -> Viernes de la próxima semana
 
 import time
 import json
@@ -27,7 +27,7 @@ def get_target_expiry_spec(ref_date) -> dict:
     """
     Calcula la fecha objetivo de vencimiento según el día de la semana:
     - Lunes (0) o Martes (1): Viernes de esta misma semana.
-    - Miércoles (2), Jueves (3) o Viernes (4): +7 días desde hoy.
+    - Miércoles (2), Jueves (3) o Viernes (4): Viernes de la próxima semana.
     - Sábado (5) o Domingo (6): Viernes de la semana entrante.
     """
     wd = ref_date.weekday()
@@ -39,17 +39,15 @@ def get_target_expiry_spec(ref_date) -> dict:
         max_date = target_date
         label = f"Viernes {target_date.strftime('%d/%m/%Y')} ({days_ahead} días)"
     elif wd in (2, 3, 4):
-        # Máximo estricto de 7 días (nunca 8, 9, 10 u 11 días); busca 7d o el día más próximo <= 7d
-        days_ahead = 7
-        target_date = ref_date + timedelta(days=7)
-        min_date = ref_date + timedelta(days=1)
+        # X-J-V -> Viernes de la próxima semana (9d en X, 8d en J, 7d en V)
+        days_ahead = 11 - wd
+        target_date = ref_date + timedelta(days=days_ahead)
+        min_date = target_date - timedelta(days=2)
         max_date = target_date
-        label = f"{target_date.strftime('%d/%m/%Y')} (máx. 7 días)"
+        label = f"Viernes {target_date.strftime('%d/%m/%Y')} ({days_ahead} días)"
     else:
         # Fin de semana -> viernes siguiente
-        days_ahead = (4 - wd) % 7
-        if days_ahead == 0:
-            days_ahead = 5
+        days_ahead = 11 - wd
         target_date = ref_date + timedelta(days=days_ahead)
         min_date = target_date
         max_date = target_date
@@ -71,7 +69,7 @@ def compute_fallback_option_spec(ticker: str, direction: str, spot: float, sig_d
     """
     guide = TICKER_OPTIONS_GUIDE.get(ticker, {})
     step = float(guide.get("strike_step", 1.0))
-    otm_pct = min(0.040, float(guide.get("default_otm_pct", 0.035)))
+    otm_pct = 0.018
     raw_strike = spot * (1.0 + otm_pct) if direction == "CALL" else spot * (1.0 - otm_pct)
     strike = _round_to_step(raw_strike, step)
     strike_fmt = f"${strike:.2f}" if step < 1.0 else f"${strike:.0f}"
@@ -85,9 +83,10 @@ def compute_fallback_option_spec(ticker: str, direction: str, spot: float, sig_d
             pass
     exp_spec = get_target_expiry_spec(ref_date)
 
+    raw_prem = guide.get("premium_range", "$0.25 - $0.65").replace(" (máx 4% OTM)", "")
     return {
         "suggested_strike": f"{direction} {strike_fmt} ({sign}{otm_pct*100:.1f}% OTM)",
-        "suggested_premium": guide.get("premium_range", "$0.25 - $0.65"),
+        "suggested_premium": raw_prem,
         "expiry": exp_spec["label"],
         "target_exit": guide.get("exit_limit", "+100% (el doble)"),
     }
@@ -104,8 +103,9 @@ def fetch_live_option_contract(ticker: str, direction: str, spot: float) -> dict
 
     guide = TICKER_OPTIONS_GUIDE.get(ticker, {})
     opt_type = "call" if direction == "CALL" else "put"
-    max_otm = min(0.0405, float(guide.get("max_otm_pct", 0.040)))
-    target_otm = 0.035
+    min_otm = 0.010
+    max_otm = 0.0255
+    target_otm = 0.0175
     target_ask = float(guide.get("target_ask", 0.45))
     max_ask_pref = float(guide.get("max_ask", 0.75))
 
@@ -123,11 +123,11 @@ def fetch_live_option_contract(ticker: str, direction: str, spot: float) -> dict
             return data_cached
 
     if opt_type == "call":
-        s_min = round(spot * 1.010, 2)
-        s_max = round(spot * (1.0 + max_otm), 2)
+        s_min = round(spot * 1.008, 2)
+        s_max = round(spot * 1.040, 2)
     else:
-        s_min = round(spot * (1.0 - max_otm), 2)
-        s_max = round(spot * 0.990, 2)
+        s_min = round(spot * 0.960, 2)
+        s_max = round(spot * 0.992, 2)
 
     url = (
         f"https://data.alpaca.markets/v1beta1/options/snapshots/{ticker}"
@@ -152,7 +152,8 @@ def fetch_live_option_contract(ticker: str, direction: str, spot: float) -> dict
     if not snapshots:
         return None
 
-    candidates = []
+    candidates_strict = []
+    candidates_wide = []
     for occ, snap in snapshots.items():
         if len(occ) < 15:
             continue
@@ -177,29 +178,32 @@ def fetch_live_option_contract(ticker: str, direction: str, spot: float) -> dict
             continue
 
         otm_pct = abs(strike - spot) / spot
-        # Regla estricta: NUNCA superar 4.05% OTM
-        if otm_pct > max_otm or otm_pct < 0.010:
+        if otm_pct > 0.0405 or otm_pct < 0.008:
             continue
 
-        # Priorizar fecha más cercana a target_dte (<=7d), prima <= max_ask ($0.75), OTM ~3.2% y Ask manejable
+        # Priorizar fecha más cercana a target_dte, prima <= max_ask ($0.75), OTM entre 1.0% y 2.5% (ideal 1.75%)
         dte_penalty = abs(dte - target_dte) * 4.0
         otm_penalty = abs(otm_pct - target_otm) * 40.0
         price_penalty = max(0.0, entry_price - target_ask) * 0.45
         over_cap_penalty = 50.0 if entry_price > max_ask_pref else 0.0
         score = dte_penalty + otm_penalty + price_penalty + over_cap_penalty
 
-        candidates.append({
+        item = {
             "occ": occ,
             "strike": strike,
             "exp_str": exp_str,
             "dte": dte,
             "otm_pct": otm_pct * 100,
             "ask": ap if spread_ok else entry_price,
-            "bid": bp,
             "entry_price": entry_price,
             "score": score,
-        })
+        }
+        if min_otm <= otm_pct <= max_otm:
+            candidates_strict.append(item)
+        else:
+            candidates_wide.append(item)
 
+    candidates = candidates_strict if candidates_strict else candidates_wide
     if not candidates:
         return None
 
@@ -210,10 +214,9 @@ def fetch_live_option_contract(ticker: str, direction: str, spot: float) -> dict
     sign = "+" if direction == "CALL" else "-"
     exp_short = datetime.strptime(best["exp_str"], "%Y-%m-%d").strftime("%d/%m/%Y")
 
-    bid_info = f" (Bid ${best['bid']:.2f})" if best["bid"] > 0 else ""
     result = {
         "suggested_strike": f"{direction} {strike_fmt} ({sign}{best['otm_pct']:.1f}% OTM)",
-        "suggested_premium": f"Ask ${best['entry_price']:.2f}{bid_info}",
+        "suggested_premium": f"Ask ${best['entry_price']:.2f}",
         "expiry": f"{exp_short} ({best['dte']} días)",
         "target_exit": f"${tp_price:.2f} (+100%)",
         "live_option_symbol": best["occ"],

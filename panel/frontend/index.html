@@ -551,40 +551,17 @@
 
         card.className = "sig-card " + stratClass;
 
-        const dateObj = new Date(s.datetime);
-        const dateStr = dateObj.toLocaleDateString('es-ES', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' });
-        const timeStr = dateObj.toLocaleTimeString('es-ES', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false });
-
-        let extraHtml = "";
-        if (s.channel_bars !== undefined) {
-          extraHtml += `<div class="sig-row"><span class="label">Canal roto:</span><span class="val" style="color:var(--call-g5);">${s.channel_bars} velas (Techo: $${s.line_break ? s.line_break.toFixed(2) : '-'})</span></div>`;
-        }
-        if (s.rsi14 !== null && s.rsi14 !== undefined) {
-          extraHtml += `<div class="sig-row"><span class="label">RSI(14) 1H:</span><span class="val" style="color:${highlightColor};">${s.rsi14}</span></div>`;
-        }
-        if (s.mm100 !== null && s.mm100 !== undefined) {
-          extraHtml += `<div class="sig-row"><span class="label">PM100 / PM200:</span><span class="val">$${s.mm100.toFixed(2)} / $${s.mm200 ? s.mm200.toFixed(2) : '-'}</span></div>`;
-        }
-        if (s.gap_pct !== undefined) {
-          extraHtml += `<div class="sig-row"><span class="label">Gap Apertura:</span><span class="val" style="color:var(--put-g4);">+${s.gap_pct.toFixed(2)}%</span></div>`;
-        }
-
         card.innerHTML = `
+          <div style="font-size:10px; font-weight:700; color:#8b949e; letter-spacing:0.5px; margin-bottom:4px;">GEMINITRADINGBOT</div>
           <div class="sig-top">
             <span class="sig-ticker" style="color:${highlightColor};">${icon} ${s.ticker} · ${s.direction}</span>
             <span class="${badgeClass}">${s.rule}</span>
           </div>
-          <div class="sig-row"><span class="label">Fecha:</span><span class="val">${dateStr}</span></div>
-          <div class="sig-row"><span class="label">Hora Señal:</span><span class="val-highlight" style="color:${highlightColor};">${s.signal_time || timeStr + ' NY'}</span></div>
-          <div class="sig-row"><span class="label">Vela Horaria:</span><span class="val">${s.candle_period || timeStr + ' NY'}</span></div>
-          <div class="sig-row"><span class="label">Precio Entrada:</span><span class="val-highlight">$${s.close.toFixed(2)}</span></div>
-          ${extraHtml}
-          <div class="contract-box">
-            <div class="contract-title">${s.live_option_symbol ? 'Contrato en Vivo (Alpaca)' : 'Especificación del Contrato (<=4% OTM)'}</div>
+          <div class="contract-box" style="margin-top:6px;">
+            <div class="sig-row"><span class="label">Strike sugerido:</span><span class="val" style="color:#fbbf24; font-weight:700;">${s.suggested_strike}</span></div>
+            <div class="sig-row"><span class="label">Prima:</span><span class="val" style="color:#38bdf8; font-weight:700;">${s.suggested_premium}</span></div>
             <div class="sig-row"><span class="label">Vencimiento:</span><span class="val">${s.expiry}</span></div>
-            <div class="sig-row"><span class="label">Strike exacto:</span><span class="val" style="color:#fbbf24; font-weight:700;">${s.suggested_strike}</span></div>
-            <div class="sig-row"><span class="label">${s.live_ask ? 'Precio Ask en vivo:' : 'Rango prima:'}</span><span class="val" style="color:#38bdf8; font-weight:700;">${s.suggested_premium}</span></div>
-            <div class="sig-row"><span class="label">Salida Limit (+100%):</span><span class="val" style="color:var(--call-g5); font-weight:700;">${s.target_exit}</span></div>
+            <div class="sig-row"><span class="label">Salida programada:</span><span class="val" style="color:var(--call-g5); font-weight:700;">${s.target_exit}</span></div>
           </div>
         `;
 
