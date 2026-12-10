@@ -219,6 +219,7 @@ def test_alert():
     }
 
 
+@app.head("/")
 @app.get("/", response_class=HTMLResponse)
 def index():
     html_path = os.path.join(os.path.dirname(__file__), "frontend", "index.html")
