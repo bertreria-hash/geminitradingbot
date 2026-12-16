@@ -4,7 +4,7 @@
 # 7 Tickers sin solapamiento con GrialTrading (sin BAC ni SLV):
 #   - Todos <= 3.5%-4.0% OTM con Ask <= $0.75 en CALL y PUT
 #   - Mayor tasa de acierto histórica con las 4 estrategias élite (G1-G4)
-TICKERS = ["DKNG", "NFLX", "HL", "AA", "NKE", "CMG", "CLF", "SOFI"]
+TICKERS = ["DKNG", "NFLX", "HL", "AA", "NKE", "CMG", "CLF", "SOFI", "RIVN", "CLSK", "APLD"]
 
 # Días de histórico para calcular PM200 desde septiembre y mostrar gráfico completo
 DAYS_HISTORY = 140
@@ -50,6 +50,9 @@ TICKER_OPTIONS_GUIDE = {
     "CMG": _ticker_guide(step=0.5, target_ask=0.38),
     "CLF": _ticker_guide(step=0.5, target_ask=0.35),
     "SOFI": _ticker_guide(step=0.5, target_ask=0.35),
+    "RIVN": _ticker_guide(step=0.5, target_ask=0.40),
+    "CLSK": _ticker_guide(step=0.5, target_ask=0.30),
+    "APLD": _ticker_guide(step=0.5, target_ask=0.60),
 }
 
 # -------------------------------------------------------------------------
