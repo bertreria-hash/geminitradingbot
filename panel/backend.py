@@ -16,7 +16,7 @@ ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
-from config import TICKERS, DAYS_HISTORY, TICKER_OPTIONS_GUIDE, COOLDOWN_BARS
+from config import TICKERS, DAYS_HISTORY, TICKER_OPTIONS_GUIDE, COOLDOWN_BARS, PUT_ONLY_TICKERS
 from data.provider import get_hourly_bars
 from engine.indicators import add_moving_averages
 from engine.strategies import (
@@ -66,6 +66,9 @@ def compute_signals_for_ticker(ticker: str, force_refresh: bool = False):
             if res_call:
                 signals.append(res_call)
                 last_call_idx = i
+
+    if ticker in PUT_ONLY_TICKERS:
+        signals = [s for s in signals if s.get("direction") != "CALL"]
 
     signals.sort(key=lambda s: s["timestamp"])
     apply_option_specs_to_signals(signals, enrich_recent_live=True)
