@@ -288,6 +288,7 @@
         <span style="color: var(--put-g2);">▼ G2·Plata</span>
         <span style="color: var(--call-g4);">▲ G4·Oro</span>
         <span style="color: var(--call-g5);">▲ G5·MM40</span>
+        <span style="color: #22c55e;">▲ G3·MACD</span>
       </div>
       <div class="status-badge">
         <div class="status-pulse"></div>
@@ -444,6 +445,11 @@
         if (s.rule.startsWith("G2")) {
           markerColor = "#e2e8f0";
           markerText = "▼ G2·PLATA";
+        } else if (s.rule.startsWith("G3")) {
+          markerColor = "#22c55e";
+          markerText = "▲ G3·MACD";
+          markerPosition = "belowBar";
+          markerShape = "arrowUp";
         } else if (s.rule.startsWith("G4")) {
           markerColor = "#ffd700";
           markerText = "▲ G4·ORO";
@@ -546,6 +552,7 @@
         let icon = "▼";
 
         if (s.rule.startsWith("G2")) { stratClass = "strat-g2"; badgeClass = "badge-g2"; highlightColor = "var(--put-g2)"; }
+        else if (s.rule.startsWith("G3")) { stratClass = "strat-g5"; badgeClass = "badge-g5"; highlightColor = "#22c55e"; icon = "▲"; }
         else if (s.rule.startsWith("G4")) { stratClass = "strat-g5"; badgeClass = "badge-g4"; highlightColor = "var(--call-g4)"; icon = "▲"; }
         else if (s.rule.startsWith("G5")) { stratClass = "strat-g5"; badgeClass = "badge-g5"; highlightColor = "var(--call-g5)"; icon = "▲"; }
 

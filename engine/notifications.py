@@ -26,6 +26,8 @@ def get_strategy_emoji_and_badge(rule: str, direction: str) -> tuple[str, str]:
         return "🥇🔻", "PUT G1·Techo PM100 (FLECHA DE ORO)"
     elif r.startswith("g2") or "rsi techo" in r:
         return "🥈🔽", "PUT G2·RSI Techo 100 (FLECHA DE PLATA)"
+    elif r.startswith("g3") or "macd" in r:
+        return "💎🔺", "CALL G3·Rebote MACD+VWAP"
     elif r.startswith("g4") or "canal" in r:
         return "🥇🔺", "CALL G4·Canal Libre (FLECHA DE ORO)"
     elif r.startswith("g5") or "mm40" in r:

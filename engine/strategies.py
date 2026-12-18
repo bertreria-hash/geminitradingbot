@@ -332,3 +332,45 @@ def strat_g5_mm40_libre_call(df: pd.DataFrame, idx: int, ticker: str = "DKNG"):
             extra={"line_break": float(round(line_now, 2)), "peak_high": float(round(peak_price, 2))},
         )
     return None
+
+
+def strat_g3_rebote_macd_vwap_call(df: pd.DataFrame, idx: int, ticker: str = "DKNG"):
+    """
+    Estrategia G3 (CALL): Rebote temprano MACD < 0 + > VWAP
+    ---------------------------------------------------------
+    Caza giros alcistas tempranos sin esperar a que PM20 cruce PM40:
+    1. Vela actual VERDE SÓLIDA (cuerpo >= 0.3% y mecha superior <= 60% del cuerpo).
+    2. MACD (12,26,9) por debajo de 0 cruza al alza su línea Signal.
+    3. Precio cierra por encima del VWAP diario (confirma demanda institucional).
+    """
+    if idx < 45:
+        return None
+
+    bar = df.iloc[idx]
+    prev = df.iloc[idx - 1]
+    if bar["datetime"].hour < 9:
+        return None
+
+    rng = float(bar["high"]) - float(bar["low"])
+    if rng <= 0 or float(bar["close"]) <= float(bar["open"]):
+        return None
+    body = float(bar["close"]) - float(bar["open"])
+    if body / float(bar["open"]) < 0.003 or (float(bar["high"]) - float(bar["close"])) > body * 0.6:
+        return None
+
+    if pd.isna(bar.get("macd")) or pd.isna(bar.get("macd_sig")) or pd.isna(bar.get("vwap")):
+        return None
+
+    if not (float(bar["macd"]) < 0 and float(bar["macd"]) > float(bar["macd_sig"]) and float(prev["macd"]) <= float(prev["macd_sig"])):
+        return None
+
+    if float(bar["close"]) <= float(bar["vwap"]):
+        return None
+
+    return _build_signal(
+        "G3 · Rebote MACD+VWAP",
+        "CALL",
+        ticker,
+        bar,
+        extra={"vwap": float(round(bar["vwap"], 2))},
+    )
