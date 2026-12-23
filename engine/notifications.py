@@ -36,6 +36,9 @@ def get_strategy_emoji_and_badge(rule: str, direction: str) -> tuple[str, str]:
     return ("🔺" if direction == "CALL" else "🔻"), f"{direction} · {rule}"
 
 
+TOP_TICKERS = {"CMG", "APLD", "WULF", "SLV", "SOFI"}
+
+
 def format_signal_message(s: dict) -> str:
     """Formatea la alerta móvil para GEMINITRADINGBOT."""
     emoji, badge = get_strategy_emoji_and_badge(s.get("rule", ""), s.get("direction", "CALL"))
@@ -50,9 +53,14 @@ def format_signal_message(s: dict) -> str:
     expiry = s.get("expiry", "Viernes")
     target_exit = s.get("target_exit", "+100% (el doble)")
 
+    is_top = ticker.upper() in TOP_TICKERS
+    top_banner = "⭐🔥 *¡¡TICKER TOP ALTA PROBABILIDAD!!* 🔥⭐\n" if is_top else ""
+    ticker_line = f"{emoji} *¡¡¡ {ticker} · {direction} !!!* 🏆" if is_top else f"{emoji} *{ticker} · {direction}*"
+
     msg = (
+        f"{top_banner}"
         f"💎 *GEMINITRADINGBOT*\n"
-        f"{emoji} *{ticker} · {direction}*\n"
+        f"{ticker_line}\n"
         f"🏷️ *Estrategia:* {badge}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"• *Strike sugerido:* `{suggested_strike}`\n"
