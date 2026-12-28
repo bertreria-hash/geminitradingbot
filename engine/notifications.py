@@ -37,6 +37,32 @@ def get_strategy_emoji_and_badge(rule: str, direction: str) -> tuple[str, str]:
 
 
 TOP_TICKERS = {"CMG", "APLD", "WULF", "SLV", "SOFI"}
+HIGH_SPREAD_TICKERS = {"LYFT", "AA", "CMG", "CCL", "DKNG", "CLSK"}
+
+
+def _build_spread_warning(s: dict, ticker: str) -> str:
+    live_bid = float(s.get("live_bid") or 0)
+    live_ask = float(s.get("live_raw_ask") or s.get("live_ask") or 0)
+    has_quotes = live_bid > 0 and live_ask > 0 and live_ask >= live_bid
+    spread_pct = ((live_ask - live_bid) / live_ask * 100.0) if has_quotes else 0.0
+    is_high_spread = ticker.upper() in HIGH_SPREAD_TICKERS or (has_quotes and spread_pct >= 15.0)
+    if not is_high_spread:
+        return ""
+    if has_quotes:
+        rec_limit = round((live_bid + live_ask) / 2.0, 2)
+        limit_line = (
+            f"🛑 *LIMIT RECOMENDADO:* `${rec_limit:.2f}` "
+            f"(Bid `${live_bid:.2f}` / Ask `${live_ask:.2f}` · Spread `{spread_pct:.1f}%`)\n"
+        )
+    else:
+        limit_line = "🛑 *LIMIT RECOMENDADO:* Punto medio entre Bid y Ask *(NO entrar a Market)*\n"
+    return (
+        "🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥\n"
+        "🚨🔴 *¡PELIGRO: SPREAD ALTO!* 🔴🚨\n"
+        "⛔ *NO ENTRAR A MARKET — SOLO LIMIT*\n"
+        f"{limit_line}"
+        "🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥\n"
+    )
 
 
 def format_signal_message(s: dict) -> str:
@@ -55,9 +81,11 @@ def format_signal_message(s: dict) -> str:
 
     is_top = ticker.upper() in TOP_TICKERS
     top_banner = "⭐🔥 *¡¡TICKER TOP ALTA PROBABILIDAD!!* 🔥⭐\n" if is_top else ""
+    spread_banner = _build_spread_warning(s, ticker)
     ticker_line = f"{emoji} *¡¡¡ {ticker} · {direction} !!!* 🏆" if is_top else f"{emoji} *{ticker} · {direction}*"
 
     msg = (
+        f"{spread_banner}"
         f"{top_banner}"
         f"💎 *GEMINITRADINGBOT*\n"
         f"{ticker_line}\n"

@@ -190,7 +190,8 @@ def fetch_live_option_contract(ticker: str, direction: str, spot: float) -> dict
             "exp_str": exp_str,
             "dte": dte,
             "otm_pct": otm_pct * 100,
-            "ask": ap if spread_ok else entry_price,
+            "bid": round(bp, 2),
+            "ask": round(ap, 2),
             "entry_price": entry_price,
         }
         if min_otm <= otm_pct <= max_otm and entry_price <= max_ask_pref:
@@ -223,6 +224,8 @@ def fetch_live_option_contract(ticker: str, direction: str, spot: float) -> dict
         "target_exit": f"${tp_price:.2f} (+100%)",
         "live_option_symbol": best["occ"],
         "live_ask": round(best["entry_price"], 2),
+        "live_bid": round(best["bid"], 2),
+        "live_raw_ask": round(best["ask"], 2),
         "live_strike": best["strike"],
         "live_dte": best["dte"],
     }
