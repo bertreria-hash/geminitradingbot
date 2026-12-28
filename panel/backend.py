@@ -103,12 +103,29 @@ def update_all_signals(force_refresh: bool = False):
         STATE["is_calculating"] = False
 
 
+def _keepalive_peers():
+    import urllib.request
+    peers = [
+        "https://grialtrading-q8q0.onrender.com/api/health",
+        "https://papertrading-pro-0vym.onrender.com/api/health",
+    ]
+    for url in peers:
+        try:
+            urllib.request.urlopen(url, timeout=8).read()
+        except Exception:
+            pass
+
+
 def background_realtime_worker():
     update_all_signals(force_refresh=True)
+    last_ping = 0.0
     while True:
         now_ny = datetime.now(ZoneInfo("America/New_York"))
         is_closing_window = (now_ny.hour == 15 and 54 <= now_ny.minute <= 58)
         time.sleep(5 if is_closing_window else 30)
+        if time.time() - last_ping >= 240:
+            last_ping = time.time()
+            threading.Thread(target=_keepalive_peers, daemon=True).start()
         try:
             update_all_signals(force_refresh=True)
         except Exception as e:
@@ -119,6 +136,12 @@ def background_realtime_worker():
 def startup_event():
     t = threading.Thread(target=background_realtime_worker, daemon=True)
     t.start()
+
+
+@app.head("/api/health")
+@app.get("/api/health")
+def health_check():
+    return {"ok": True, "bot": "geminitradingbot"}
 
 
 @app.get("/api/tickers")
