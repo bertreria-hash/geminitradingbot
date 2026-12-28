@@ -116,6 +116,13 @@ def _keepalive_peers():
             pass
 
 
+def _is_render_active_window(now_ny: datetime) -> bool:
+    if now_ny.weekday() >= 5:
+        return False
+    hm = (now_ny.hour, now_ny.minute)
+    return (8, 50) <= hm <= (16, 5)
+
+
 def background_realtime_worker():
     update_all_signals(force_refresh=True)
     last_ping = 0.0
@@ -123,7 +130,7 @@ def background_realtime_worker():
         now_ny = datetime.now(ZoneInfo("America/New_York"))
         is_closing_window = (now_ny.hour == 15 and 54 <= now_ny.minute <= 58)
         time.sleep(5 if is_closing_window else 30)
-        if time.time() - last_ping >= 240:
+        if _is_render_active_window(now_ny) and (time.time() - last_ping >= 240):
             last_ping = time.time()
             threading.Thread(target=_keepalive_peers, daemon=True).start()
         try:
