@@ -75,6 +75,57 @@ def compute_signals_for_ticker(ticker: str, force_refresh: bool = False):
     return signals, df
 
 
+def _attach_rule_win_rates(all_sigs: list, dfs_by_ticker: dict):
+    """Calcula el % de acierto real por estrategia (+50% TP / -50% SL proxy en 3d) usando el histórico 1H."""
+    ts_maps = {}
+    for ticker, df in dfs_by_ticker.items():
+        if df is None or df.empty or "timestamp_sec" not in df.columns:
+            continue
+        ts_list = df["timestamp_sec"].astype(int).tolist()
+        ts_maps[ticker] = (
+            {ts: i for i, ts in enumerate(ts_list)},
+            df["high"].astype(float).tolist(),
+            df["low"].astype(float).tolist(),
+            df["close"].astype(float).tolist(),
+        )
+    rule_stats = {}
+    for s in all_sigs:
+        t = s.get("ticker")
+        if t not in ts_maps:
+            continue
+        idx_map, highs, lows, closes = ts_maps[t]
+        idx = idx_map.get(int(s.get("timestamp", 0)))
+        if idx is None or idx + 2 >= len(closes):
+            continue
+        entry = closes[idx]
+        if entry <= 0:
+            continue
+        end_i = min(len(closes) - 1, idx + 21)
+        d_dir = s.get("direction", "CALL")
+        res = None
+        for j in range(idx + 1, end_i + 1):
+            if d_dir == "PUT":
+                if (entry - lows[j]) / entry >= 0.018:
+                    res = True; break
+                if (highs[j] - entry) / entry >= 0.018:
+                    res = False; break
+            else:
+                if (highs[j] - entry) / entry >= 0.018:
+                    res = True; break
+                if (entry - lows[j]) / entry >= 0.018:
+                    res = False; break
+        if res is None:
+            res = (entry - closes[end_i] > 0) if d_dir == "PUT" else (closes[end_i] - entry > 0)
+        st = rule_stats.setdefault(s.get("rule", ""), [0, 0])
+        st[1] += 1
+        if res:
+            st[0] += 1
+    for s in all_sigs:
+        st = rule_stats.get(s.get("rule", ""))
+        if st and st[1] >= 3:
+            s["est_win_rate"] = round(st[0] / st[1] * 100.0, 1)
+
+
 def update_all_signals(force_refresh: bool = False):
     with STATE["lock"]:
         if STATE["is_calculating"]:
@@ -83,13 +134,16 @@ def update_all_signals(force_refresh: bool = False):
 
     try:
         all_sigs = []
+        dfs_by_ticker = {}
         for ticker in TICKERS:
             try:
-                sigs, _ = compute_signals_for_ticker(ticker, force_refresh=force_refresh)
+                sigs, df = compute_signals_for_ticker(ticker, force_refresh=force_refresh)
                 all_sigs.extend(sigs)
+                dfs_by_ticker[ticker] = df
             except Exception as e:
                 print(f"[Gemini Backend Error] {ticker}: {e}")
 
+        _attach_rule_win_rates(all_sigs, dfs_by_ticker)
         all_sigs.sort(key=lambda s: s["timestamp"], reverse=True)
         STATE["signals"] = all_sigs
         STATE["last_update"] = datetime.now(ZoneInfo("America/New_York")).isoformat()

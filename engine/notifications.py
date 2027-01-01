@@ -48,53 +48,32 @@ def _build_spread_warning(s: dict, ticker: str) -> str:
     is_high_spread = ticker.upper() in HIGH_SPREAD_TICKERS or (has_quotes and spread_pct >= 15.0)
     if not is_high_spread:
         return ""
-    if has_quotes:
-        rec_limit = round((live_bid + live_ask) / 2.0, 2)
-        limit_line = (
-            f"🛑 *LIMIT RECOMENDADO:* `${rec_limit:.2f}` "
-            f"(Bid `${live_bid:.2f}` / Ask `${live_ask:.2f}` · Spread `{spread_pct:.1f}%`)\n"
-        )
-    else:
-        limit_line = "🛑 *LIMIT RECOMENDADO:* Punto medio entre Bid y Ask *(NO entrar a Market)*\n"
-    return (
-        "🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥\n"
-        "🚨🔴 *¡PELIGRO: SPREAD ALTO!* 🔴🚨\n"
-        "⛔ *NO ENTRAR A MARKET — SOLO LIMIT*\n"
-        f"{limit_line}"
-        "🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥\n"
-    )
+    return "🔴 *¡PELIGRO SPREAD ALTO!* 🔴\n"
 
 
 def format_signal_message(s: dict) -> str:
-    """Formatea la alerta móvil para GEMINITRADINGBOT."""
+    """Formatea la alerta móvil compacta para GEMINITRADINGBOT."""
     emoji, badge = get_strategy_emoji_and_badge(s.get("rule", ""), s.get("direction", "CALL"))
     ticker = s.get("ticker", "TICKER")
     direction = s.get("direction", "CALL")
-    close = s.get("close", 0.0)
-    signal_time = s.get("signal_time", "Cierre de vela")
-    candle_period = s.get("candle_period", "")
-
-    suggested_strike = s.get("suggested_strike", "OTM 1%-2.5%")
     suggested_premium = s.get("suggested_premium", "Ask <= $0.75")
     expiry = s.get("expiry", "Viernes")
-    target_exit = s.get("target_exit", "+100% (el doble)")
+    est_wr = s.get("est_win_rate")
+    wr_line = f"Acierto est.: *{float(est_wr):.0f}%*\n" if est_wr is not None else ""
 
     is_top = ticker.upper() in TOP_TICKERS
-    top_banner = "⭐🔥 *¡¡TICKER TOP ALTA PROBABILIDAD!!* 🔥⭐\n" if is_top else ""
+    top_banner = "⭐ *TICKER TOP ALTA PROBABILIDAD* ⭐\n" if is_top else ""
     spread_banner = _build_spread_warning(s, ticker)
-    ticker_line = f"{emoji} *¡¡¡ {ticker} · {direction} !!!* 🏆" if is_top else f"{emoji} *{ticker} · {direction}*"
 
     msg = (
         f"{spread_banner}"
         f"{top_banner}"
-        f"💎 *GEMINITRADINGBOT*\n"
-        f"{ticker_line}\n"
-        f"🏷️ *Estrategia:* {badge}\n"
-        f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"• *Strike sugerido:* `{suggested_strike}`\n"
-        f"• *Prima:* `{suggested_premium}`\n"
-        f"• *Vencimiento:* `{expiry}`\n"
-        f"• *Salida programada:* *{target_exit}*"
+        f"*GEMINITRADINGBOT*\n"
+        f"{emoji} *{ticker} · {direction}*\n"
+        f"Estrategia: {badge}\n"
+        f"{wr_line}"
+        f"Prima: `{suggested_premium}`\n"
+        f"Vencimiento: `{expiry}`"
     )
     return msg
 
